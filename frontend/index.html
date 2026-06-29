@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForenSight AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0D1117;
+    --panel:    #161B22;
+    --border:   #30363D;
+    --accent:   #58A6FF;
+    --green:    #3FB950;
+    --yellow:   #D29922;
+    --red:      #F85149;
+    --purple:   #BC8CFF;
+    --text:     #E6EDF3;
+    --muted:    #8B949E;
+    --hover:    #1C2128;
+  }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top Bar ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 24px;
+    height: 52px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .logo span { color: var(--muted); font-weight: 300; }
+  .topbar-spacer { flex: 1; }
+  .topbar-time {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Layout ── */
+  .layout { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px;
+    min-height: calc(100vh - 52px);
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    flex-shrink: 0;
+  }
+  .nav-section {
+    padding: 4px 16px 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+  }
+  .nav-item:hover { background: var(--hover); color: var(--text); }
+  .nav-item.active {
+    background: rgba(88,166,255,0.08);
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+  .nav-icon { width: 16px; text-align: center; font-size: 14px; }
+
+  /* ── Main ── */
+  .main { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+  /* ── Views ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── Page Header ── */
+  .page-header { margin-bottom: 24px; }
+  .page-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .page-sub { font-size: 13px; color: var(--muted); }
+
+  /* ── Cards / Panels ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  /* ── Grid ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  /* ── Stat Box ── */
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Forms ── */
+  .form-group { margin-bottom: 14px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-family: 'IBM Plex Mono', monospace; }
+  input, textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 140px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #0D1117; }
+  .btn-primary:hover { background: #79B8FF; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+  .btn-danger:hover { background: rgba(248,81,73,0.1); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Badge ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+  .badge-low    { background: rgba(63,185,80,0.15);  color: var(--green); }
+  .badge-medium { background: rgba(210,153,34,0.15); color: var(--yellow); }
+  .badge-high   { background: rgba(248,81,73,0.15);  color: var(--red); }
+  .badge-critical{ background: rgba(188,140,255,0.15); color: var(--purple); }
+
+  /* ── Table ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    color: var(--text);
+  }
+  .data-table tr:hover td { background: var(--hover); }
+  .data-table .mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--green); }
+
+  /* ── Finding Card ── */
+  .finding {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+    margin-bottom: 10px;
+    background: var(--bg);
+  }
+  .finding-cat {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .finding-row { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .finding-row strong { color: var(--text); }
+
+  /* ── IOC Grid ── */
+  .ioc-group { margin-bottom: 10px; }
+  .ioc-label { font-size: 10px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; margin-bottom: 4px; }
+  .ioc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ioc-tag {
+    background: rgba(88,166,255,0.08);
+    border: 1px solid rgba(88,166,255,0.2);
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    word-break: break-all;
+  }
+
+  /* ── Risk Bar ── */
+  .risk-bar-wrap { background: var(--bg); border-radius: 4px; height: 8px; margin-top: 8px; overflow: hidden; }
+  .risk-bar { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+
+  /* ── Timeline ── */
+  .timeline-entry {
+    display: flex;
+    gap: 14px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(48,54,61,0.4);
+  }
+  .tl-time {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    min-width: 140px;
+    flex-shrink: 0;
+  }
+  .tl-desc { font-size: 12px; color: var(--text); }
+
+  /* ── COC ── */
+  .coc-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(48,54,61,0.4);
+  }
+  .coc-action {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    min-width: 130px;
+    text-align: center;
+  }
+  .coc-action.SUBMITTED { background: rgba(63,185,80,0.15); color: var(--green); }
+  .coc-action.INVESTIGATED { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .coc-action.REPORT_GENERATED { background: rgba(188,140,255,0.15); color: var(--purple); }
+  .coc-meta { flex: 1; }
+  .coc-detail { font-size: 12px; color: var(--text); }
+  .coc-ts { font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; margin-top: 2px; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 18px;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s;
+    max-width: 360px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { border-color: var(--green); color: var(--green); }
+  #toast.error   { border-color: var(--red);   color: var(--red);   }
+
+  /* ── Spinner ── */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(88,166,255,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Empty State ── */
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 10px; }
+
+  /* ── Score Ring ── */
+  .score-ring-wrap { display: flex; align-items: center; gap: 20px; }
+  .score-big {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 48px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  /* ── Misc ── */
+  .flex { display: flex; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .gap-8 { gap: 8px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .text-accent { color: var(--accent); }
+  .text-muted { color: var(--muted); font-size: 12px; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="logo">⟨ FORENSIGHT <span>AI ⟩</span></div>
+  <div class="topbar-spacer"></div>
+  <div class="topbar-time" id="clock">--:--:-- UTC</div>
+  <div class="status-dot" title="System Online"></div>
+</div>
+
+<!-- Layout -->
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="nav-section">Navigation</div>
+    <div class="nav-item active" onclick="showView('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showView('cases')">
+      <span class="nav-icon">⊟</span> Cases
+    </div>
+    <div class="nav-item" onclick="showView('evidence')">
+      <span class="nav-icon">⊕</span> Evidence Vault
+    </div>
+    <div class="nav-item" onclick="showView('pipeline')">
+      <span class="nav-icon">▷</span> Investigation Pipeline
+    </div>
+    <div class="nav-item" onclick="showView('results')">
+      <span class="nav-icon">≡</span> Results
+    </div>
+    <div class="nav-item" onclick="showView('custody')">
+      <span class="nav-icon">⊘</span> Chain of Custody
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="view-dashboard" class="view active">
+      <div class="page-header">
+        <div class="page-title">Command Center</div>
+        <div class="page-sub">ForenSight AI · Digital Forensic Investigation Platform</div>
+      </div>
+      <div class="grid-4" id="dash-stats">
+        <div class="stat"><div class="stat-value" id="dash-cases">—</div><div class="stat-label">ACTIVE CASES</div></div>
+        <div class="stat"><div class="stat-value" id="dash-evidence">—</div><div class="stat-label">EVIDENCE ITEMS</div></div>
+        <div class="stat"><div class="stat-value" id="dash-investigations">—</div><div class="stat-label">INVESTIGATIONS</div></div>
+        <div class="stat"><div class="stat-value" id="dash-critical" style="color:var(--red)">—</div><div class="stat-label">CRITICAL RISK</div></div>
+      </div>
+      <div class="grid-2 mt-16">
+        <div class="card">
+          <div class="card-title">Recent Investigations</div>
+          <div id="dash-recent-invs"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Chain of Custody · Latest Events</div>
+          <div id="dash-recent-coc"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CASES ── -->
+    <div id="view-cases" class="view">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Case Management</div>
+          <div class="page-sub">Create and manage investigation cases</div>
+        </div>
+        <button class="btn btn-primary" onclick="toggleCreateCase()">+ New Case</button>
+      </div>
+      <div class="card" id="create-case-panel" style="display:none">
+        <div class="card-title">Create New Case</div>
+        <div class="form-group"><label>Case Title *</label><input id="case-title" placeholder="e.g. Insider Threat Q1 2025"></div>
+        <div class="form-group"><label>Lead Investigator *</label><input id="case-inv" placeholder="e.g. Agent Smith"></div>
+        <div class="form-group"><label>Description</label><textarea id="case-desc" rows="3" placeholder="Brief case description..."></textarea></div>
+        <div class="flex gap-8">
+          <button class="btn btn-primary" onclick="createCase()">Create Case</button>
+          <button class="btn btn-outline" onclick="toggleCreateCase()">Cancel</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">All Cases</div>
+        <div id="cases-list"></div>
+      </div>
+    </div>
+
+    <!-- ── EVIDENCE ── -->
+    <div id="view-evidence" class="view">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Evidence Vault</div>
+          <div class="page-sub">Submit and manage digital evidence</div>
+        </div>
+        <button class="btn btn-primary" onclick="toggleSubmitEvidence()">+ Submit Evidence</button>
+      </div>
+      <div class="card" id="submit-evidence-panel" style="display:none">
+        <div class="card-title">Submit New Evidence</div>
+        <div class="form-group"><label>Case *</label>
+          <select id="ev-case"><option value="">Select a case...</option></select>
+        </div>
+        <div class="form-group"><label>Filename / Reference *</label><input id="ev-filename" placeholder="e.g. access_log_2025-01-15.txt"></div>
+        <div class="form-group"><label>Submitted By *</label><input id="ev-submitter" placeholder="e.g. Investigator Jones"></div>
+        <div class="form-group"><label>Evidence Content (raw text) *</label>
+          <textarea id="ev-content" rows="10" placeholder="Paste raw log, email export, access records, or other text-based evidence here..."></textarea>
+        </div>
+        <div class="flex gap-8">
+          <button class="btn btn-primary" onclick="submitEvidence()">Submit Evidence</button>
+          <button class="btn btn-outline" onclick="toggleSubmitEvidence()">Cancel</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Evidence Items</div>
+        <div class="form-group" style="max-width:260px;margin-bottom:12px">
+          <select id="ev-filter-case" onchange="loadEvidence()">
+            <option value="">All Cases</option>
+          </select>
+        </div>
+        <div id="evidence-list"></div>
+      </div>
+    </div>
+
+    <!-- ── PIPELINE ── -->
+    <div id="view-pipeline" class="view">
+      <div class="page-header">
+        <div class="page-title">Investigation Pipeline</div>
+        <div class="page-sub">Select evidence and run the 5-agent analysis</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Select Evidence to Investigate</div>
+          <div class="form-group">
+            <label>Filter by Case</label>
+            <select id="pipeline-case-filter" onchange="loadPipelineEvidence()">
+              <option value="">All Cases</option>
+            </select>
+          </div>
+          <div id="pipeline-evidence-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Agent Pipeline Status</div>
+          <div id="pipeline-status">
+            <div class="empty"><div class="empty-icon">▷</div>Select evidence to begin analysis</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RESULTS ── -->
+    <div id="view-results" class="view">
+      <div class="page-header">
+        <div class="page-title">Investigation Results</div>
+        <div class="page-sub">Forensic findings, IOCs, timeline, and risk scoring</div>
+      </div>
+      <div class="form-group" style="max-width:300px;margin-bottom:20px">
+        <label>Load Investigation</label>
+        <select id="results-inv-select" onchange="loadResult()">
+          <option value="">Select an investigation...</option>
+        </select>
+      </div>
+      <div id="results-panel"></div>
+    </div>
+
+    <!-- ── CHAIN OF CUSTODY ── -->
+    <div id="view-custody" class="view">
+      <div class="page-header">
+        <div class="page-title">Chain of Custody</div>
+        <div class="page-sub">Immutable audit log of all evidence actions</div>
+      </div>
+      <div class="card">
+        <div class="card-title">All Custody Events</div>
+        <div id="custody-list"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = (location.port === '8000' || location.port === '') ? '' : 'http://localhost:8000';
+
+// ── Clock ─────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toUTCString().split(' ')[4] + ' UTC';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3500);
+}
+
+// ── View Navigation ───────────────────────────────────────────────────────
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.trim().toLowerCase().includes(id.substring(0,4))) n.classList.add('active');
+  });
+  if (id === 'dashboard') loadDashboard();
+  if (id === 'cases') loadCases();
+  if (id === 'evidence') { loadCaseDropdowns(); loadEvidence(); }
+  if (id === 'pipeline') { loadCaseDropdowns('pipeline-case-filter'); loadPipelineEvidence(); }
+  if (id === 'results') loadResultsList();
+  if (id === 'custody') loadCustody();
+}
+
+// ── API Helpers ────────────────────────────────────────────────────────────
+async function api(path, opts={}) {
+  const r = await fetch(API + path, {
+    headers: {'Content-Type': 'application/json'},
+    ...opts
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({detail: r.statusText}));
+    throw new Error(err.detail || r.statusText);
+  }
+  return r.json();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const [cases, invs, coc] = await Promise.all([
+      api('/cases'), api('/investigations'), api('/custody')
+    ]);
+    const allEv = await api('/evidence');
+    const critical = invs.filter(i => i.risk_level === 'CRITICAL').length;
+
+    document.getElementById('dash-cases').textContent = cases.length;
+    document.getElementById('dash-evidence').textContent = allEv.length;
+    document.getElementById('dash-investigations').textContent = invs.length;
+    document.getElementById('dash-critical').textContent = critical;
+
+    const riEl = document.getElementById('dash-recent-invs');
+    if (!invs.length) { riEl.innerHTML = '<div class="empty"><div class="empty-icon">≡</div>No investigations yet</div>'; }
+    else {
+      riEl.innerHTML = invs.slice(0,6).map(i => `
+        <div class="flex-between" style="padding:8px 0;border-bottom:1px solid rgba(48,54,61,0.4)">
+          <span class="mono text-muted">Ev #${i.evidence_id}</span>
+          ${riskBadge(i.risk_level)}
+          <span class="text-muted">${i.risk_score}/100</span>
+          <span class="text-muted" style="font-size:11px">${new Date(i.created_at).toLocaleDateString()}</span>
+        </div>`).join('');
+    }
+
+    const cocEl = document.getElementById('dash-recent-coc');
+    if (!coc.length) { cocEl.innerHTML = '<div class="empty"><div class="empty-icon">⊘</div>No custody events</div>'; }
+    else {
+      cocEl.innerHTML = coc.slice(0,6).map(e => `
+        <div class="coc-entry">
+          <span class="coc-action ${e.action}">${e.action}</span>
+          <div class="coc-meta">
+            <div class="coc-detail">${e.detail}</div>
+            <div class="coc-ts">${new Date(e.timestamp).toLocaleString()}</div>
+          </div>
+        </div>`).join('');
+    }
+  } catch(e) { toast('Dashboard load error: ' + e.message, 'error'); }
+}
+
+// ── Cases ─────────────────────────────────────────────────────────────────
+function toggleCreateCase() {
+  const p = document.getElementById('create-case-panel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+}
+
+async function createCase() {
+  const title = document.getElementById('case-title').value.trim();
+  const inv   = document.getElementById('case-inv').value.trim();
+  const desc  = document.getElementById('case-desc').value.trim();
+  if (!title || !inv) return toast('Title and investigator required', 'error');
+  try {
+    await api('/cases', {method:'POST', body: JSON.stringify({title, investigator:inv, description:desc})});
+    toast('Case created', 'success');
+    toggleCreateCase();
+    document.getElementById('case-title').value = '';
+    document.getElementById('case-inv').value = '';
+    document.getElementById('case-desc').value = '';
+    loadCases();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function loadCases() {
+  try {
+    const cases = await api('/cases');
+    const el = document.getElementById('cases-list');
+    if (!cases.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">⊟</div>No cases yet. Create your first case.</div>'; return; }
+    el.innerHTML = `<table class="data-table">
+      <thead><tr><th>#</th><th>Title</th><th>Investigator</th><th>Evidence</th><th>Created</th></tr></thead>
+      <tbody>${cases.map(c => `
+        <tr>
+          <td class="mono">${c.id}</td>
+          <td>${c.title}</td>
+          <td>${c.investigator}</td>
+          <td>${c.evidence_count}</td>
+          <td class="text-muted">${new Date(c.created_at).toLocaleDateString()}</td>
+        </tr>`).join('')}
+      </tbody></table>`;
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Evidence ──────────────────────────────────────────────────────────────
+async function loadCaseDropdowns(targetId) {
+  try {
+    const cases = await api('/cases');
+    const opts = cases.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+    ['ev-case','ev-filter-case','pipeline-case-filter'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '<option value="">All Cases</option>' + opts;
+    });
+    const evCase = document.getElementById('ev-case');
+    if (evCase) evCase.innerHTML = '<option value="">Select a case...</option>' + opts;
+  } catch(e) {}
+}
+
+function toggleSubmitEvidence() {
+  const p = document.getElementById('submit-evidence-panel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+  if (p.style.display !== 'none') loadCaseDropdowns();
+}
+
+async function submitEvidence() {
+  const case_id   = document.getElementById('ev-case').value;
+  const filename  = document.getElementById('ev-filename').value.trim();
+  const submitted_by = document.getElementById('ev-submitter').value.trim();
+  const content   = document.getElementById('ev-content').value.trim();
+  if (!case_id || !filename || !submitted_by || !content)
+    return toast('All fields required', 'error');
+  try {
+    await api('/evidence', {method:'POST', body: JSON.stringify({
+      case_id: parseInt(case_id), filename, submitted_by, content
+    })});
+    toast('Evidence submitted', 'success');
+    toggleSubmitEvidence();
+    document.getElementById('ev-filename').value = '';
+    document.getElementById('ev-submitter').value = '';
+    document.getElementById('ev-content').value = '';
+    loadEvidence();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function loadEvidence() {
+  const caseFilter = document.getElementById('ev-filter-case')?.value;
+  try {
+    const ev = await api('/evidence' + (caseFilter ? `?case_id=${caseFilter}` : ''));
+    const el = document.getElementById('evidence-list');
+    if (!ev.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">⊕</div>No evidence items yet</div>'; return; }
+    el.innerHTML = `<table class="data-table">
+      <thead><tr><th>#</th><th>Filename</th><th>Case</th><th>Submitted By</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>${ev.map(e => `
+        <tr>
+          <td class="mono">${e.id}</td>
+          <td>${e.filename}</td>
+          <td>${e.case_id}</td>
+          <td>${e.submitted_by}</td>
+          <td class="text-muted">${new Date(e.submitted_at).toLocaleDateString()}</td>
+          <td>${e.has_investigation
+            ? '<span class="badge badge-low">Analyzed</span>'
+            : '<span class="badge" style="background:rgba(210,153,34,0.15);color:var(--yellow)">Pending</span>'}</td>
+        </tr>`).join('')}
+      </tbody></table>`;
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Pipeline ──────────────────────────────────────────────────────────────
+async function loadPipelineEvidence() {
+  const caseFilter = document.getElementById('pipeline-case-filter')?.value;
+  try {
+    const ev = await api('/evidence' + (caseFilter ? `?case_id=${caseFilter}` : ''));
+    const el = document.getElementById('pipeline-evidence-list');
+    if (!ev.length) { el.innerHTML = '<div class="empty">No evidence items</div>'; return; }
+    el.innerHTML = ev.map(e => `
+      <div class="finding" style="cursor:pointer;margin-bottom:8px" onclick="runPipeline(${e.id}, '${e.filename}')">
+        <div class="flex-between">
+          <div>
+            <span class="mono" style="color:var(--accent);font-size:12px">#${e.id}</span>
+            <span style="margin-left:8px;font-size:13px">${e.filename}</span>
+          </div>
+          ${e.has_investigation
+            ? '<span class="badge badge-low" style="font-size:10px">Re-analyze</span>'
+            : '<span class="badge badge-medium" style="font-size:10px">Analyze →</span>'}
+        </div>
+        <div class="text-muted" style="margin-top:4px">Case #${e.case_id} · ${e.submitted_by}</div>
+      </div>`).join('');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function runPipeline(evId, filename) {
+  const statusEl = document.getElementById('pipeline-status');
+  const agents = [
+    {name: 'Investigation Agent', icon: '🔍', desc: 'Threat classification'},
+    {name: 'Timeline Agent',      icon: '⏱', desc: 'Event extraction'},
+    {name: 'IOC Agent',           icon: '⚡', desc: 'Indicator extraction'},
+    {name: 'Risk Scoring Agent',  icon: '⚠', desc: 'Risk assessment'},
+    {name: 'Correlation Agent',   icon: '🔗', desc: 'Cross-case analysis'},
+  ];
+
+  function renderAgents(activeIdx, done=false, result=null) {
+    statusEl.innerHTML = `
+      <div style="margin-bottom:14px;font-size:13px;color:var(--muted)">
+        Analyzing: <span style="color:var(--text)">${filename}</span>
+      </div>
+      ${agents.map((a, i) => {
+        let state = 'pending';
+        if (done) state = 'done';
+        else if (i < activeIdx) state = 'done';
+        else if (i === activeIdx) state = 'running';
+        const colors = {pending: 'var(--muted)', running: 'var(--accent)', done: 'var(--green)'};
+        const icons  = {pending: '○', running: `<span class="spinner"></span>`, done: '●'};
+        return `<div class="flex-between" style="padding:10px 0;border-bottom:1px solid rgba(48,54,61,0.4)">
+          <div class="flex gap-8" style="align-items:center">
+            <span style="color:${colors[state]}">${icons[state]}</span>
+            <div>
+              <div style="font-size:13px;color:${colors[state]}">${a.name}</div>
+              <div class="text-muted">${a.desc}</div>
+            </div>
+          </div>
+          ${i < activeIdx || done ? '<span style="color:var(--green);font-size:11px">COMPLETE</span>' :
+            i === activeIdx && !done ? '<span style="color:var(--accent);font-size:11px">RUNNING</span>' :
+            '<span style="color:var(--muted);font-size:11px">WAITING</span>'}
+        </div>`;
+      }).join('')}
+      ${done && result ? `
+        <div style="margin-top:16px;padding:14px;background:var(--bg);border-radius:4px;border:1px solid var(--border)">
+          <div class="flex-between">
+            <span style="font-size:13px;color:var(--text)">Analysis Complete</span>
+            ${riskBadge(result.risk_level)}
+          </div>
+          <div class="grid-3" style="margin-top:12px;gap:8px">
+            <div style="text-align:center">
+              <div class="mono" style="font-size:24px;color:var(--accent)">${result.risk_score}</div>
+              <div class="text-muted">Risk Score</div>
+            </div>
+            <div style="text-align:center">
+              <div class="mono" style="font-size:24px;color:var(--text)">${result.finding_count}</div>
+              <div class="text-muted">Findings</div>
+            </div>
+            <div style="text-align:center">
+              <div class="mono" style="font-size:24px;color:var(--text)">${result.ioc_count}</div>
+              <div class="text-muted">IOCs</div>
+            </div>
+          </div>
+          <div class="flex gap-8" style="margin-top:12px">
+            <button class="btn btn-primary btn-sm" onclick="showView('results')">View Results</button>
+            ${result.report_url ? `<a href="${result.report_url}" target="_blank" class="btn btn-outline btn-sm">⬇ PDF Report</a>` : ''}
+          </div>
+        </div>` : ''}`;
+  }
+
+  // Animate through agents
+  for (let i = 0; i < agents.length; i++) {
+    renderAgents(i);
+    await new Promise(r => setTimeout(r, 400));
+  }
+
+  try {
+    const result = await api(`/investigate/${evId}`, {method: 'POST'});
+    renderAgents(agents.length, true, result);
+    toast('Investigation complete · Risk: ' + result.risk_level, result.risk_level === 'CRITICAL' ? 'error' : 'success');
+    loadResultsList();
+  } catch(e) {
+    statusEl.innerHTML = `<div class="empty" style="color:var(--red)"><div class="empty-icon">⚠</div>${e.message}</div>`;
+    toast('Investigation failed: ' + e.message, 'error');
+  }
+}
+
+// ── Results ───────────────────────────────────────────────────────────────
+async function loadResultsList() {
+  try {
+    const invs = await api('/investigations');
+    const sel = document.getElementById('results-inv-select');
+    if (sel) {
+      sel.innerHTML = '<option value="">Select an investigation...</option>' +
+        invs.map(i => `<option value="${i.evidence_id}">Ev #${i.evidence_id} — ${i.risk_level} (${i.risk_score}/100)</option>`).join('');
+    }
+  } catch(e) {}
+}
+
+async function loadResult() {
+  const evId = document.getElementById('results-inv-select').value;
+  if (!evId) { document.getElementById('results-panel').innerHTML = ''; return; }
+  try {
+    const inv = await api(`/investigation/${evId}`);
+    const panel = document.getElementById('results-panel');
+
+    const riskColor = {LOW:'var(--green)',MEDIUM:'var(--yellow)',HIGH:'var(--red)',CRITICAL:'var(--purple)'}[inv.risk_level] || 'var(--accent)';
+    const barPct = inv.risk_score;
+
+    panel.innerHTML = `
+      <!-- Risk Summary -->
+      <div class="card">
+        <div class="card-title">Risk Assessment</div>
+        <div class="score-ring-wrap">
+          <div>
+            <div class="score-big" style="color:${riskColor}">${inv.risk_score}</div>
+            <div class="text-muted" style="margin-top:2px">out of 100</div>
+          </div>
+          <div style="flex:1">
+            <div class="flex-between" style="margin-bottom:6px">
+              ${riskBadge(inv.risk_level)}
+              ${inv.report_url ? `<a href="${inv.report_url}" target="_blank" class="btn btn-outline btn-sm">⬇ Download PDF Report</a>` : ''}
+            </div>
+            <div class="risk-bar-wrap">
+              <div class="risk-bar" style="width:${barPct}%;background:${riskColor}"></div>
+            </div>
+            <div class="text-muted" style="margin-top:8px">
+              ${inv.findings?.length || 0} threat categories · 
+              ${Object.values(inv.iocs||{}).flat().length} IOCs extracted · 
+              ${inv.correlation?.correlated_cases?.length || 0} correlated cases
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Findings -->
+      <div class="card">
+        <div class="card-title">Threat Findings</div>
+        ${!inv.findings?.length
+          ? '<div class="empty"><div class="empty-icon">✓</div>No threat indicators found</div>'
+          : inv.findings.map(f => `
+            <div class="finding">
+              <div class="finding-cat">${f.category}</div>
+              <div class="finding-row"><strong>Finding:</strong> ${f.finding}</div>
+              <div class="finding-row"><strong>Indicator:</strong> ${f.indicator}</div>
+              <div class="finding-row"><strong>Recommendation:</strong> ${f.recommendation}</div>
+            </div>`).join('')}
+      </div>
+
+      <!-- IOCs -->
+      <div class="card">
+        <div class="card-title">Indicators of Compromise</div>
+        ${Object.entries(inv.iocs||{}).filter(([,v])=>v.length).map(([cat,items]) => `
+          <div class="ioc-group">
+            <div class="ioc-label">${cat.replace(/_/g,' ').toUpperCase()}</div>
+            <div class="ioc-tags">${items.map(i => `<span class="ioc-tag">${i}</span>`).join('')}</div>
+          </div>`).join('') || '<div class="empty">No IOCs extracted</div>'}
+      </div>
+
+      <!-- Timeline -->
+      <div class="card">
+        <div class="card-title">Event Timeline</div>
+        ${(inv.timeline||[]).map(e => `
+          <div class="timeline-entry">
+            <span class="tl-time">${e.timestamp}</span>
+            <span class="tl-desc">${e.description}</span>
+          </div>`).join('') || '<div class="empty">No timestamped events found</div>'}
+      </div>
+
+      <!-- Correlation -->
+      <div class="card">
+        <div class="card-title">Cross-Case Correlation</div>
+        <div class="flex-between" style="margin-bottom:14px">
+          <span class="text-muted">Correlation Threat Level</span>
+          ${riskBadge(inv.correlation?.threat_level || 'LOW')}
+        </div>
+        ${!inv.correlation?.correlated_cases?.length
+          ? '<div class="empty"><div class="empty-icon">—</div>No overlapping artifacts found in prior investigations</div>'
+          : inv.correlation.correlated_cases.map(cc => `
+            <div class="finding">
+              <div class="finding-cat">Investigation #${cc.investigation_id} · ${cc.match_count} shared artifact(s)</div>
+              ${Object.entries(cc.matches||{}).map(([f,v]) =>
+                `<div class="finding-row"><strong>${f}:</strong> ${v.join(', ')}</div>`).join('')}
+            </div>`).join('')}
+      </div>
+
+      <!-- Risk Breakdown -->
+      <div class="card">
+        <div class="card-title">Risk Scoring Breakdown</div>
+        ${!Object.keys(inv.iocs?.breakdown||{}).length && !Object.keys(inv.risk_breakdown||{}).length
+          ? '<div class="text-muted">Detailed breakdown in PDF report</div>'
+          : ''}
+      </div>`;
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Chain of Custody ──────────────────────────────────────────────────────
+async function loadCustody() {
+  try {
+    const coc = await api('/custody');
+    const el = document.getElementById('custody-list');
+    if (!coc.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">⊘</div>No custody events recorded</div>'; return; }
+    el.innerHTML = coc.map(e => `
+      <div class="coc-entry">
+        <span class="coc-action ${e.action}">${e.action.replace('_',' ')}</span>
+        <div class="coc-meta">
+          <div class="coc-detail">${e.detail}</div>
+          <div class="coc-ts">Evidence #${e.evidence_id} · ${e.actor} · ${new Date(e.timestamp).toLocaleString()}</div>
+        </div>
+      </div>`).join('');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function riskBadge(level) {
+  if (!level) return '';
+  const cls = {LOW:'badge-low',MEDIUM:'badge-medium',HIGH:'badge-high',CRITICAL:'badge-critical'}[level] || '';
+  return `<span class="badge ${cls}">${level}</span>`;
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+showView('dashboard');
+</script>
+</body>
+</html>
